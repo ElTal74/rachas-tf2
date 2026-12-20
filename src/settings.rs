@@ -818,6 +818,21 @@ fn color_row(ui: &mut Ui, fl: &mut Flow, c: &mut Card, key: &str, v: &mut Rgb) -
     ui.color_button(ui::id(key), r, v, &pal)
 }
 
+/// Fila con botones segmentados; los textos son "<key>.<opción>"
+fn seg_row(ui: &mut Ui, fl: &mut Flow, c: &mut Card, key: &str, opts: &[&str], v: &mut String, cw: f32) -> bool {
+    let label = t(ui, key);
+    let hk = format!("{}_hint", key);
+    let hint = if ui.lang.t(&hk) == hk { String::new() } else { t(ui, &hk) };
+    let r = rowf!(ui, fl, c, &label, &hint, cw, 34.0);
+    let names: Vec<String> = opts.iter().map(|o| ui.lang.t(&format!("{}.{}", key, o)).to_string()).collect();
+    let mut sel = opts.iter().position(|o| *o == v.as_str()).unwrap_or(0);
+    if ui.segmented(ui::id(key), r, &names, &mut sel) {
+        *v = opts[sel].to_string();
+        return true;
+    }
+    false
+}
+
 // ------------------------------------------------------------------ páginas
 
 fn page_general(ui: &mut Ui, fl: &mut Flow, cfg: &mut Config, ctx: &Ctx, acts: &mut Vec<Action>, copied_at: f64) -> bool {
@@ -969,16 +984,18 @@ fn page_counter(ui: &mut Ui, fl: &mut Flow, cfg: &mut Config, ctx: &Ctx) -> bool
     ch |= toggle_row(ui, fl, &mut c, "lines.deaths", &mut cfg.show_deaths);
     ch |= toggle_row(ui, fl, &mut c, "lines.kd", &mut cfg.show_kd);
     ch |= toggle_row(ui, fl, &mut c, "lines.record", &mut cfg.show_record);
+    ch |= toggle_row(ui, fl, &mut c, "lines.class_record", &mut cfg.show_class_record);
     card_end(ui, fl, c);
 
     let mut c = card(ui, fl, "card.labels", Icon::Text);
-    let items: [(&str, &str, &mut String); 6] = [
+    let items: [(&str, &str, &mut String); 7] = [
         ("labels.best", "label.best", &mut cfg.label_max),
         ("labels.current", "label.current", &mut cfg.label_current),
         ("labels.total", "label.total", &mut cfg.label_total),
         ("labels.deaths", "label.deaths", &mut cfg.label_deaths),
         ("labels.kd", "label.kd", &mut cfg.label_kd),
         ("labels.record", "label.record", &mut cfg.label_record),
+        ("labels.class_record", "label.class_record", &mut cfg.label_class_record),
     ];
     for (key, def, val) in items {
         let l = t(ui, key);
@@ -1023,6 +1040,9 @@ fn page_style(ui: &mut Ui, fl: &mut Flow, cfg: &mut Config, ctx: &Ctx, acts: &mu
     }
     ch |= slider_row(ui, fl, &mut c, "style.size", &mut cfg.size, 30.0, 300.0, 1.0, "%");
     ch |= slider_row(ui, fl, &mut c, "style.spacing", &mut cfg.letter_spacing, -20.0, 60.0, 1.0, "%");
+    ch |= slider_row(ui, fl, &mut c, "style.label_size", &mut cfg.label_size, 40.0, 200.0, 5.0, "%");
+    ch |= slider_row(ui, fl, &mut c, "style.slant", &mut cfg.slant, -20.0, 30.0, 1.0, "°");
+    ch |= seg_row(ui, fl, &mut c, "style.align", &crate::config::ALIGNS, &mut cfg.align, 330.0);
     card_end(ui, fl, c);
 
     let mut c = card(ui, fl, "card.colors", Icon::Palette);
@@ -1035,6 +1055,36 @@ fn page_style(ui: &mut Ui, fl: &mut Flow, cfg: &mut Config, ctx: &Ctx, acts: &mu
     ch |= color_row(ui, fl, &mut c, "style.outline_color", &mut cfg.outline_color);
     ch |= slider_row(ui, fl, &mut c, "style.outline", &mut cfg.outline, 0.0, 300.0, 5.0, "%");
     ch |= slider_row(ui, fl, &mut c, "style.opacity", &mut cfg.opacity, 10.0, 100.0, 1.0, "%");
+    ch |= toggle_row(ui, fl, &mut c, "style.per_line", &mut cfg.per_line_colors);
+    ui.disabled = !cfg.per_line_colors;
+    ch |= color_row(ui, fl, &mut c, "style.best_color", &mut cfg.best_color);
+    ch |= color_row(ui, fl, &mut c, "style.current_color", &mut cfg.current_color);
+    ch |= color_row(ui, fl, &mut c, "style.extra_color", &mut cfg.extra_color);
+    ui.disabled = false;
+    ch |= toggle_row(ui, fl, &mut c, "style.heat", &mut cfg.heat);
+    ui.disabled = !cfg.heat;
+    ch |= color_row(ui, fl, &mut c, "style.heat_color", &mut cfg.heat_color);
+    ch |= slider_row(ui, fl, &mut c, "style.heat_max", &mut cfg.heat_max, 2.0, 50.0, 1.0, "");
+    ui.disabled = false;
+    card_end(ui, fl, c);
+
+    let mut c = card(ui, fl, "card.glow", Icon::Sparkle);
+    ch |= toggle_row(ui, fl, &mut c, "style.glow", &mut cfg.number_glow);
+    ui.disabled = !cfg.number_glow;
+    ch |= color_row(ui, fl, &mut c, "style.glow_color", &mut cfg.glow_color);
+    ui.disabled = false;
+    ch |= slider_row(ui, fl, &mut c, "style.glow_size", &mut cfg.glow_size, 25.0, 300.0, 5.0, "%");
+    ch |= slider_row(ui, fl, &mut c, "style.glow_strength", &mut cfg.glow_strength, 10.0, 200.0, 5.0, "%");
+    card_end(ui, fl, c);
+
+    let mut c = card(ui, fl, "card.panel", Icon::Monitor);
+    ch |= toggle_row(ui, fl, &mut c, "style.panel", &mut cfg.panel);
+    ui.disabled = !cfg.panel;
+    ch |= color_row(ui, fl, &mut c, "style.panel_color", &mut cfg.panel_color);
+    ch |= slider_row(ui, fl, &mut c, "style.panel_opacity", &mut cfg.panel_opacity, 0.0, 100.0, 1.0, "%");
+    ch |= slider_row(ui, fl, &mut c, "style.panel_radius", &mut cfg.panel_radius, 0.0, 100.0, 1.0, "%");
+    ch |= slider_row(ui, fl, &mut c, "style.panel_padding", &mut cfg.panel_padding, 0.0, 150.0, 1.0, "%");
+    ui.disabled = false;
     card_end(ui, fl, c);
 
     let mut c = card(ui, fl, "card.shadow", Icon::Contrast);
@@ -1080,11 +1130,19 @@ fn page_animations(ui: &mut Ui, fl: &mut Flow, cfg: &mut Config, _ctx: &Ctx) -> 
     ch |= slider_row(ui, fl, &mut c, "anim.speed", &mut cfg.anim_speed, 25.0, 300.0, 5.0, "%");
     ch |= toggle_row(ui, fl, &mut c, "anim.roll", &mut cfg.number_roll);
     ch |= slider_row(ui, fl, &mut c, "anim.pop_size", &mut cfg.pop_size, 100.0, 250.0, 5.0, "%");
+    ui.disabled = !cfg.number_roll;
+    ch |= seg_row(ui, fl, &mut c, "anim.roll_style", &crate::config::ROLL_STYLES, &mut cfg.roll_style, 300.0);
+    ui.disabled = false;
+    ch |= toggle_row(ui, fl, &mut c, "anim.fade_in", &mut cfg.fade_in);
     card_end(ui, fl, c);
 
     let mut c = card(ui, fl, "card.kill", Icon::Crosshair);
     ch |= toggle_row(ui, fl, &mut c, "anim.kill_pop", &mut cfg.kill_pop);
+    ui.disabled = !cfg.kill_pop;
+    ch |= seg_row(ui, fl, &mut c, "anim.kill_style", &crate::config::KILL_STYLES, &mut cfg.kill_style, 300.0);
+    ui.disabled = false;
     ch |= toggle_row(ui, fl, &mut c, "anim.kill_flash", &mut cfg.kill_flash);
+    ch |= toggle_row(ui, fl, &mut c, "anim.kill_sparks", &mut cfg.kill_sparks);
     ch |= color_row(ui, fl, &mut c, "anim.color", &mut cfg.kill_color);
     card_end(ui, fl, c);
 
@@ -1092,18 +1150,33 @@ fn page_animations(ui: &mut Ui, fl: &mut Flow, cfg: &mut Config, _ctx: &Ctx) -> 
     ch |= toggle_row(ui, fl, &mut c, "anim.record_pop", &mut cfg.record_pop);
     ch |= toggle_row(ui, fl, &mut c, "anim.record_flash", &mut cfg.record_flash);
     ch |= toggle_row(ui, fl, &mut c, "anim.glow", &mut cfg.record_glow);
+    ui.disabled = !cfg.record_glow;
+    ch |= slider_row(ui, fl, &mut c, "anim.pulse_speed", &mut cfg.pulse_speed, 25.0, 300.0, 5.0, "%");
+    ui.disabled = false;
+    ch |= toggle_row(ui, fl, &mut c, "anim.sparks", &mut cfg.record_sparks);
+    ch |= toggle_row(ui, fl, &mut c, "anim.rainbow", &mut cfg.rainbow_record);
     ch |= color_row(ui, fl, &mut c, "anim.color_record", &mut cfg.record_color);
     card_end(ui, fl, c);
 
     let mut c = card(ui, fl, "card.death", Icon::Skull);
     ch |= toggle_row(ui, fl, &mut c, "anim.death_flash", &mut cfg.death_flash);
     ch |= toggle_row(ui, fl, &mut c, "anim.shake", &mut cfg.death_shake);
+    ui.disabled = !cfg.death_shake;
+    ch |= slider_row(ui, fl, &mut c, "anim.shake_amount", &mut cfg.shake_amount, 25.0, 300.0, 5.0, "%");
+    ui.disabled = false;
     ch |= color_row(ui, fl, &mut c, "anim.color_death", &mut cfg.death_color);
     card_end(ui, fl, c);
 
     let mut c = card(ui, fl, "card.team", Icon::Swap);
     ch |= toggle_row(ui, fl, &mut c, "anim.team_flash", &mut cfg.team_flash);
     ch |= color_row(ui, fl, &mut c, "anim.color_team", &mut cfg.team_color);
+    card_end(ui, fl, c);
+
+    let mut c = card(ui, fl, "card.round_end_anim", Icon::Flag);
+    ch |= toggle_row(ui, fl, &mut c, "anim.humil_tint", &mut cfg.humiliation_tint);
+    ui.disabled = !cfg.humiliation_tint;
+    ch |= color_row(ui, fl, &mut c, "anim.color_humil", &mut cfg.humiliation_color);
+    ui.disabled = false;
     card_end(ui, fl, c);
     ch
 }
@@ -1237,6 +1310,15 @@ fn page_behavior(ui: &mut Ui, fl: &mut Flow, cfg: &mut Config, _ctx: &Ctx, acts:
     }
     card_end(ui, fl, c);
 
+    let mut c = card(ui, fl, "card.round_end", Icon::Flag);
+    ch |= toggle_row(ui, fl, &mut c, "beh.humil_ignore", &mut cfg.ignore_humiliation);
+    ui.disabled = !cfg.ignore_humiliation;
+    ch |= toggle_row(ui, fl, &mut c, "beh.humil_protect", &mut cfg.protect_humiliation_death);
+    ch |= slider_row(ui, fl, &mut c, "beh.humil_seconds", &mut cfg.humiliation_seconds, 5.0, 30.0, 1.0, " s");
+    ch |= slider_row(ui, fl, &mut c, "beh.humil_crits", &mut cfg.humiliation_crits, 2.0, 6.0, 1.0, "");
+    ui.disabled = false;
+    card_end(ui, fl, c);
+
     let mut c = card(ui, fl, "card.hotkeys", Icon::Keyboard);
     ch |= toggle_row(ui, fl, &mut c, "beh.hotkeys", &mut cfg.hotkeys);
     ui.disabled = !cfg.hotkeys;
@@ -1307,6 +1389,29 @@ fn page_about(ui: &mut Ui, fl: &mut Flow, _cfg: &mut Config, ctx: &Ctx, acts: &m
     }
     fl.y += 44.0 * s;
     let mut c = c;
+    c.first = false;
+    card_end(ui, fl, c);
+
+    // récords por clase
+    let mut c = card(ui, fl, "card.class_records", Icon::User);
+    let cols = 3;
+    let gap = 10.0 * s;
+    let tw = (fl.w - 40.0 * s - gap * (cols as f32 - 1.0)) / cols as f32;
+    let th2 = 78.0 * s;
+    let top_best = st.classes.iter().map(|r| r.best).max().unwrap_or(0);
+    for (i, r) in st.classes.iter().enumerate() {
+        let tr = R::new(x0 + (i % cols) as f32 * (tw + gap), fl.y + (i / cols) as f32 * (th2 + gap), tw, th2);
+        let name = lang.t(&format!("class.{}", crate::classes::IDS[i])).to_string();
+        let v = if r.best == 0 { "—".to_string() } else { r.best.to_string() };
+        let label = if r.best == 0 || r.map.is_empty() { name } else { format!("{} · {}", name, r.map) };
+        stat_tile(ui, tr, &v, &label, r.best > 0 && r.best == top_best);
+    }
+    fl.y += 3.0 * (th2 + gap) + 2.0 * s;
+    if top_best == 0 {
+        let e = lang.t("about.class_empty").to_string();
+        ui.text_in(&e, x0, R::new(0.0, fl.y, 0.0, 20.0 * s), 12.0, W::Regular, th.text2);
+        fl.y += 26.0 * s;
+    }
     c.first = false;
     card_end(ui, fl, c);
 
@@ -1478,7 +1583,10 @@ fn preview_card(p: Pv, ui: &mut Ui, ctx: &Ctx, r: R, acts: &mut Vec<Action>) -> 
         let zoom = if *p.zoom == 1 { 2.0 } else { 1.0 };
         let k = r.h / 1080.0 * zoom * 1.55;
         let mut lay = overlay::Layout::from(&p.cfg, k);
-        let fr = p.demo_anim.build(&p.cfg, &p.demo, ctx.labels, ctx.stats.best_ever.max(9), util::now(), lay.cap);
+        let mut class = ctx.stats.class_bests();
+        class[4] = class[4].max(8);
+        let rec = overlay::Records { ever: ctx.stats.best_ever.max(9), class };
+        let fr = p.demo_anim.build(&p.cfg, &p.demo, ctx.labels, &rec, util::now(), lay.cap);
         lay.global_offset = fr.global_offset;
         if fr.animating {
             ui.animating = true;

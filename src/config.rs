@@ -10,6 +10,9 @@ pub const POSITIONS: [&str; 9] = [
 pub const FONTS: [&str; 9] = ["tf2build", "tf2secondary", "tf2", "tf2professor", "impact", "arialblack", "segoeblack", "bahnschrift", "file"];
 
 pub const TREMBLE_PARTS: [&str; 3] = ["number", "line", "all"];
+pub const ALIGNS: [&str; 4] = ["auto", "left", "center", "right"];
+pub const KILL_STYLES: [&str; 3] = ["pop", "bounce", "jump"];
+pub const ROLL_STYLES: [&str; 3] = ["up", "down", "fade"];
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Config {
@@ -32,12 +35,14 @@ pub struct Config {
     pub label_deaths: String,
     pub label_kd: String,
     pub label_record: String,
+    pub label_class_record: String,
     pub show_max: bool,
     pub show_current: bool,
     pub show_total: bool,
     pub show_deaths: bool,
     pub show_kd: bool,
     pub show_record: bool,
+    pub show_class_record: bool,
     pub colon: bool,
     pub current_on_top: bool,
     pub uppercase: bool,
@@ -46,6 +51,9 @@ pub struct Config {
     pub font_file: String,
     pub size: f32,
     pub letter_spacing: f32,
+    pub label_size: f32,
+    pub slant: f32,
+    pub align: String,
     pub text_color: Rgb,
     pub number_color: Rgb,
     pub number_gradient: bool,
@@ -57,6 +65,22 @@ pub struct Config {
     pub shadow_distance: f32,
     pub shadow_blur: f32,
     pub opacity: f32,
+    pub per_line_colors: bool,
+    pub best_color: Rgb,
+    pub current_color: Rgb,
+    pub extra_color: Rgb,
+    pub heat: bool,
+    pub heat_color: Rgb,
+    pub heat_max: f32,
+    pub number_glow: bool,
+    pub glow_color: Rgb,
+    pub glow_size: f32,
+    pub glow_strength: f32,
+    pub panel: bool,
+    pub panel_color: Rgb,
+    pub panel_opacity: f32,
+    pub panel_radius: f32,
+    pub panel_padding: f32,
     // Posición y visibilidad
     pub position: String,
     pub margin_x: f32,
@@ -84,6 +108,16 @@ pub struct Config {
     pub team_flash: bool,
     pub team_color: Rgb,
     pub number_roll: bool,
+    pub kill_style: String,
+    pub roll_style: String,
+    pub fade_in: bool,
+    pub kill_sparks: bool,
+    pub record_sparks: bool,
+    pub rainbow_record: bool,
+    pub pulse_speed: f32,
+    pub shake_amount: f32,
+    pub humiliation_tint: bool,
+    pub humiliation_color: Rgb,
     // Temblor
     pub tremble: bool,
     pub tremble_distance: f32,
@@ -115,6 +149,10 @@ pub struct Config {
     pub record_min_prev: f32,
     pub count_suicides: bool,
     pub building_words: String,
+    pub ignore_humiliation: bool,
+    pub protect_humiliation_death: bool,
+    pub humiliation_seconds: f32,
+    pub humiliation_crits: f32,
     pub hotkeys: bool,
     pub hotkey_toggle: String,
     pub hotkey_reset: String,
@@ -139,12 +177,14 @@ impl Default for Config {
             label_deaths: String::new(),
             label_kd: String::new(),
             label_record: String::new(),
+            label_class_record: String::new(),
             show_max: true,
             show_current: true,
             show_total: false,
             show_deaths: false,
             show_kd: false,
             show_record: false,
+            show_class_record: true,
             colon: true,
             current_on_top: false,
             uppercase: true,
@@ -152,6 +192,9 @@ impl Default for Config {
             font_file: String::new(),
             size: 100.0,
             letter_spacing: 0.0,
+            label_size: 100.0,
+            slant: 0.0,
+            align: "auto".into(),
             text_color: Rgb(255, 255, 255),
             number_color: Rgb(255, 255, 255),
             number_gradient: false,
@@ -163,6 +206,22 @@ impl Default for Config {
             shadow_distance: 100.0,
             shadow_blur: 0.0,
             opacity: 100.0,
+            per_line_colors: false,
+            best_color: Rgb(0xFF, 0xD8, 0x6E),
+            current_color: Rgb(255, 255, 255),
+            extra_color: Rgb(0xC8, 0xD2, 0xDC),
+            heat: false,
+            heat_color: Rgb(0xFF, 0x4A, 0x2A),
+            heat_max: 10.0,
+            number_glow: false,
+            glow_color: Rgb(0xFF, 0xCE, 0x3A),
+            glow_size: 100.0,
+            glow_strength: 100.0,
+            panel: false,
+            panel_color: Rgb(0x0B, 0x0D, 0x12),
+            panel_opacity: 45.0,
+            panel_radius: 30.0,
+            panel_padding: 40.0,
             position: "bottom-left".into(),
             margin_x: 25.0,
             margin_y: 22.0,
@@ -188,6 +247,16 @@ impl Default for Config {
             team_flash: true,
             team_color: Rgb(0x6E, 0xC8, 0xFF),
             number_roll: true,
+            kill_style: "pop".into(),
+            roll_style: "up".into(),
+            fade_in: true,
+            kill_sparks: false,
+            record_sparks: true,
+            rainbow_record: false,
+            pulse_speed: 100.0,
+            shake_amount: 100.0,
+            humiliation_tint: true,
+            humiliation_color: Rgb(0x9A, 0xA3, 0xAD),
             tremble: true,
             tremble_distance: 2.0,
             tremble_min_best: 3.0,
@@ -216,6 +285,10 @@ impl Default for Config {
             record_min_prev: 1.0,
             count_suicides: true,
             building_words: "sentry,dispenser,teleport,sapper,centinela,dispensador,zapador,sentinela,fornecedor".into(),
+            ignore_humiliation: true,
+            protect_humiliation_death: true,
+            humiliation_seconds: 15.0,
+            humiliation_crits: 3.0,
             hotkeys: false,
             hotkey_toggle: "Ctrl+Shift+F9".into(),
             hotkey_reset: "Ctrl+Shift+F10".into(),
@@ -292,6 +365,15 @@ fn normalize_part(v: &str) -> String {
     }
 }
 
+fn one_of(v: &str, list: &[&str], def: &str) -> String {
+    let v = v.trim().to_ascii_lowercase();
+    if list.contains(&v.as_str()) {
+        v
+    } else {
+        def.to_string()
+    }
+}
+
 /// Las etiquetas por defecto de la versión 2 se convierten en "automático" (según idioma).
 fn label(v: &str, old_default: &str) -> String {
     let t = v.trim();
@@ -348,6 +430,41 @@ impl Config {
                 "labeldeaths" => cfg.label_deaths = v.trim().to_string(),
                 "labelkd" => cfg.label_kd = v.trim().to_string(),
                 "labelrecord" => cfg.label_record = v.trim().to_string(),
+                "labelclassrecord" => cfg.label_class_record = v.trim().to_string(),
+                "showclassrecord" => cfg.show_class_record = b(v, true),
+                "labelsize" => cfg.label_size = n(v, 100.0, 40.0, 200.0),
+                "slant" => cfg.slant = n(v, 0.0, -20.0, 30.0),
+                "align" => cfg.align = one_of(v, &ALIGNS, "auto"),
+                "perlinecolors" => cfg.per_line_colors = b(v, false),
+                "bestcolor" => cfg.best_color = c(v, cfg.best_color),
+                "currentcolor" => cfg.current_color = c(v, cfg.current_color),
+                "extracolor" => cfg.extra_color = c(v, cfg.extra_color),
+                "heat" => cfg.heat = b(v, false),
+                "heatcolor" => cfg.heat_color = c(v, cfg.heat_color),
+                "heatmax" => cfg.heat_max = n(v, 10.0, 2.0, 50.0).round(),
+                "numberglow" => cfg.number_glow = b(v, false),
+                "glowcolor" => cfg.glow_color = c(v, cfg.glow_color),
+                "glowsize" => cfg.glow_size = n(v, 100.0, 25.0, 300.0),
+                "glowstrength" => cfg.glow_strength = n(v, 100.0, 10.0, 200.0),
+                "panel" => cfg.panel = b(v, false),
+                "panelcolor" => cfg.panel_color = c(v, cfg.panel_color),
+                "panelopacity" => cfg.panel_opacity = n(v, 45.0, 0.0, 100.0),
+                "panelradius" => cfg.panel_radius = n(v, 30.0, 0.0, 100.0),
+                "panelpadding" => cfg.panel_padding = n(v, 40.0, 0.0, 150.0),
+                "killstyle" => cfg.kill_style = one_of(v, &KILL_STYLES, "pop"),
+                "rollstyle" => cfg.roll_style = one_of(v, &ROLL_STYLES, "up"),
+                "fadein" => cfg.fade_in = b(v, true),
+                "killsparks" => cfg.kill_sparks = b(v, false),
+                "recordsparks" => cfg.record_sparks = b(v, true),
+                "rainbowrecord" => cfg.rainbow_record = b(v, false),
+                "pulsespeed" => cfg.pulse_speed = n(v, 100.0, 25.0, 300.0),
+                "shakeamount" => cfg.shake_amount = n(v, 100.0, 25.0, 300.0),
+                "humiliationtint" => cfg.humiliation_tint = b(v, true),
+                "humiliationcolor" => cfg.humiliation_color = c(v, cfg.humiliation_color),
+                "ignorehumiliation" => cfg.ignore_humiliation = b(v, true),
+                "protecthumiliationdeath" => cfg.protect_humiliation_death = b(v, true),
+                "humiliationseconds" => cfg.humiliation_seconds = n(v, 15.0, 5.0, 30.0).round(),
+                "humiliationcrits" => cfg.humiliation_crits = n(v, 3.0, 2.0, 6.0).round(),
                 "textomaximo" => cfg.label_max = label(v, "MÁXIMO"),
                 "textoactual" => cfg.label_current = label(v, "ACTUAL"),
                 "textototal" => cfg.label_total = label(v, "TOTAL"),
@@ -502,12 +619,15 @@ impl Config {
         let _ = writeln!(s, "LabelDeaths={}", self.label_deaths);
         let _ = writeln!(s, "LabelKD={}", self.label_kd);
         let _ = writeln!(s, "LabelRecord={}", self.label_record);
+        let _ = writeln!(s, "; {{0}} = class name");
+        let _ = writeln!(s, "LabelClassRecord={}", self.label_class_record);
         let _ = writeln!(s, "ShowBest={}", bs(self.show_max));
         let _ = writeln!(s, "ShowCurrent={}", bs(self.show_current));
         let _ = writeln!(s, "ShowTotal={}", bs(self.show_total));
         let _ = writeln!(s, "ShowDeaths={}", bs(self.show_deaths));
         let _ = writeln!(s, "ShowKD={}", bs(self.show_kd));
         let _ = writeln!(s, "ShowRecord={}", bs(self.show_record));
+        let _ = writeln!(s, "ShowClassRecord={}", bs(self.show_class_record));
         let _ = writeln!(s, "Colon={}", bs(self.colon));
         let _ = writeln!(s, "CurrentOnTop={}", bs(self.current_on_top));
         let _ = writeln!(s, "Uppercase={}", bs(self.uppercase));
@@ -518,6 +638,10 @@ impl Config {
         let _ = writeln!(s, "FontFile={}", self.font_file);
         let _ = writeln!(s, "Size={}", f(self.size));
         let _ = writeln!(s, "LetterSpacing={}", f(self.letter_spacing));
+        let _ = writeln!(s, "LabelSize={}", f(self.label_size));
+        let _ = writeln!(s, "Slant={}", f(self.slant));
+        let _ = writeln!(s, "; Align: {}", ALIGNS.join(", "));
+        let _ = writeln!(s, "Align={}", self.align);
         let _ = writeln!(s, "TextColor={}", self.text_color.hex());
         let _ = writeln!(s, "NumberColor={}", self.number_color.hex());
         let _ = writeln!(s, "NumberGradient={}", bs(self.number_gradient));
@@ -529,6 +653,22 @@ impl Config {
         let _ = writeln!(s, "ShadowDistance={}", f(self.shadow_distance));
         let _ = writeln!(s, "ShadowBlur={}", f(self.shadow_blur));
         let _ = writeln!(s, "Opacity={}", f(self.opacity));
+        let _ = writeln!(s, "PerLineColors={}", bs(self.per_line_colors));
+        let _ = writeln!(s, "BestColor={}", self.best_color.hex());
+        let _ = writeln!(s, "CurrentColor={}", self.current_color.hex());
+        let _ = writeln!(s, "ExtraColor={}", self.extra_color.hex());
+        let _ = writeln!(s, "Heat={}", bs(self.heat));
+        let _ = writeln!(s, "HeatColor={}", self.heat_color.hex());
+        let _ = writeln!(s, "HeatMax={}", f(self.heat_max));
+        let _ = writeln!(s, "NumberGlow={}", bs(self.number_glow));
+        let _ = writeln!(s, "GlowColor={}", self.glow_color.hex());
+        let _ = writeln!(s, "GlowSize={}", f(self.glow_size));
+        let _ = writeln!(s, "GlowStrength={}", f(self.glow_strength));
+        let _ = writeln!(s, "Panel={}", bs(self.panel));
+        let _ = writeln!(s, "PanelColor={}", self.panel_color.hex());
+        let _ = writeln!(s, "PanelOpacity={}", f(self.panel_opacity));
+        let _ = writeln!(s, "PanelRadius={}", f(self.panel_radius));
+        let _ = writeln!(s, "PanelPadding={}", f(self.panel_padding));
         let _ = writeln!(s);
         let _ = writeln!(s, "[Position]");
         let _ = writeln!(s, "; Position: {}", POSITIONS.join(", "));
@@ -559,6 +699,17 @@ impl Config {
         let _ = writeln!(s, "TeamFlash={}", bs(self.team_flash));
         let _ = writeln!(s, "TeamColor={}", self.team_color.hex());
         let _ = writeln!(s, "NumberRoll={}", bs(self.number_roll));
+        let _ = writeln!(s, "; KillStyle: {}  ·  RollStyle: {}", KILL_STYLES.join(", "), ROLL_STYLES.join(", "));
+        let _ = writeln!(s, "KillStyle={}", self.kill_style);
+        let _ = writeln!(s, "RollStyle={}", self.roll_style);
+        let _ = writeln!(s, "FadeIn={}", bs(self.fade_in));
+        let _ = writeln!(s, "KillSparks={}", bs(self.kill_sparks));
+        let _ = writeln!(s, "RecordSparks={}", bs(self.record_sparks));
+        let _ = writeln!(s, "RainbowRecord={}", bs(self.rainbow_record));
+        let _ = writeln!(s, "PulseSpeed={}", f(self.pulse_speed));
+        let _ = writeln!(s, "ShakeAmount={}", f(self.shake_amount));
+        let _ = writeln!(s, "HumiliationTint={}", bs(self.humiliation_tint));
+        let _ = writeln!(s, "HumiliationColor={}", self.humiliation_color.hex());
         let _ = writeln!(s);
         let _ = writeln!(s, "[Tremble]");
         let _ = writeln!(s, "Tremble={}", bs(self.tremble));
@@ -595,6 +746,11 @@ impl Config {
         let _ = writeln!(s, "RecordMinPrevious={}", f(self.record_min_prev));
         let _ = writeln!(s, "CountSuicides={}", bs(self.count_suicides));
         let _ = writeln!(s, "BuildingWords={}", self.building_words);
+        let _ = writeln!(s, "; End of round (humiliation): kills against defenseless enemies do not count");
+        let _ = writeln!(s, "IgnoreHumiliation={}", bs(self.ignore_humiliation));
+        let _ = writeln!(s, "ProtectHumiliationDeath={}", bs(self.protect_humiliation_death));
+        let _ = writeln!(s, "HumiliationSeconds={}", f(self.humiliation_seconds));
+        let _ = writeln!(s, "HumiliationCrits={}", f(self.humiliation_crits));
         let _ = writeln!(s, "Hotkeys={}", bs(self.hotkeys));
         let _ = writeln!(s, "HotkeyToggle={}", self.hotkey_toggle);
         let _ = writeln!(s, "HotkeyReset={}", self.hotkey_reset);
@@ -615,6 +771,13 @@ impl Config {
 
 // ------------------------------------------------------------------ estadísticas
 
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ClassRec {
+    pub best: u32,
+    pub date: String,
+    pub map: String,
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct Stats {
     pub best_ever: u32,
@@ -623,12 +786,23 @@ pub struct Stats {
     pub matches: u32,
     pub kills: u64,
     pub deaths: u64,
+    /// Mejor racha de siempre con cada clase
+    pub classes: [ClassRec; crate::classes::COUNT],
+    pub last_class: Option<u8>,
     pub dirty: bool,
 }
 
 impl Stats {
     pub fn path() -> PathBuf {
         util::base_dir().join("stats.ini")
+    }
+
+    pub fn class_bests(&self) -> [u32; crate::classes::COUNT] {
+        let mut a = [0; crate::classes::COUNT];
+        for (i, c) in self.classes.iter().enumerate() {
+            a[i] = c.best;
+        }
+        a
     }
 
     pub fn load() -> Stats {
@@ -642,7 +816,17 @@ impl Stats {
                     "matches" => s.matches = v.parse().unwrap_or(0),
                     "kills" => s.kills = v.parse().unwrap_or(0),
                     "deaths" => s.deaths = v.parse().unwrap_or(0),
-                    _ => {}
+                    "lastclass" => s.last_class = crate::classes::from_id(&v),
+                    k => {
+                        // Scout=12;2026-12-20;pl_badlands
+                        if let Some(c) = crate::classes::from_id(k) {
+                            let mut it = v.split(';');
+                            let r = &mut s.classes[c as usize];
+                            r.best = it.next().and_then(|x| x.trim().parse().ok()).unwrap_or(0);
+                            r.date = it.next().unwrap_or("").trim().to_string();
+                            r.map = it.next().unwrap_or("").trim().to_string();
+                        }
+                    }
                 }
             }
         }
@@ -650,10 +834,22 @@ impl Stats {
     }
 
     pub fn save(&mut self) {
-        let text = format!(
-            "; Rachas TF2 - all-time statistics\n[Stats]\nBestEver={}\nBestEverDate={}\nBestEverMap={}\nMatches={}\nKills={}\nDeaths={}\n",
-            self.best_ever, self.best_ever_date, self.best_ever_map, self.matches, self.kills, self.deaths
+        let mut text = format!(
+            "; Rachas TF2 - all-time statistics\n[Stats]\nBestEver={}\nBestEverDate={}\nBestEverMap={}\nMatches={}\nKills={}\nDeaths={}\nLastClass={}\n\n; Best streak with each class: streak;date;map\n[Classes]\n",
+            self.best_ever,
+            self.best_ever_date,
+            self.best_ever_map,
+            self.matches,
+            self.kills,
+            self.deaths,
+            self.last_class.map(|c| crate::classes::IDS[c as usize]).unwrap_or("")
         );
+        for (i, r) in self.classes.iter().enumerate() {
+            let id = crate::classes::IDS[i];
+            let mut name = id.to_string();
+            name[..1].make_ascii_uppercase();
+            let _ = writeln!(text, "{}={};{};{}", name, r.best, r.date, r.map);
+        }
         if util::write_text_crlf(&Self::path(), &text).is_ok() {
             self.dirty = false;
         }

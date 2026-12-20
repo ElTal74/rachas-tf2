@@ -26,12 +26,15 @@ Rachas TF2 shows your **best** and **current** killstreak in the bottom-left cor
 - **CURRENT** resets when you die or switch teams. **BEST** stays until the match ends.
 - **Trembles** when you are about to beat your best streak, harder the closer you get.
 - **Sounds** for kills, new records, milestones, deaths and team changes. It uses the TF2 sounds straight from your game files, or any `.wav` / `.mp3`.
-- **Animations**: rolling numbers, pops, flashes, a glow on record streaks and a shake when you die.
-- **90+ options** on nine settings pages, each with a live preview: lines, labels, font, colors, gradient, outline, shadow, position, visibility, hotkeys…
+- **Fair end of round**: when a round or match ends, the losing team is defenseless. Kills during that humiliation don't count, and dying defenseless doesn't break your streak. TF2 doesn't log round ends, so the app spots them in the kill feed (a burst of crit kills by one team). Backstabs and headshots never trigger it.
+- **A record for every class**: the class is detected from the weapon you kill with. Each of the 9 classes keeps its own all-time record (with date and map) next to your global record, and the counter can show the one for the class you are playing.
+- **Animations**: rolling numbers (up, down or fade), pop, bounce or jump on each kill, sparks and a rainbow on record streaks, a pulsing glow and a shake when you die, with adjustable strength.
+- **Text and colors**: label size, italics, alignment, one color per line, a number that heats up as your streak grows, a permanent glow and a rounded background panel.
+- **130+ options** on nine settings pages, each with a live preview: lines, labels, font, colors, gradient, outline, shadow, position, visibility, hotkeys…
 - **12 themes**: Liquid Glass, Pure Black, Dark, TF2 Classic, Dracula, Nord, Catppuccin, Tokyo Night, Gruvbox, RED Team, BLU Team and Light.
 - **13 languages**: English, Español, Português (Brasil), Deutsch, Français, Italiano, Polski, Русский, Українська, Türkçe, 简体中文, 日本語, 한국어.
 - **Tray menu** with your stats, **global hotkeys**, **all-time stats** (best streak with date and map), start with Windows, close with TF2.
-- **Tiny**: a single ~1.5 MB exe, about 20 MB of RAM, no installer, no runtimes.
+- **Tiny**: a single ~1.6 MB exe, about 20 MB of RAM, no installer, no runtimes.
 
 ## Is it safe?
 
@@ -65,9 +68,12 @@ The exe ends up in `target/release/RachasTF2.exe`. The only crates are [tiny-ski
 
 - **ACTUAL** se reinicia al morir o al cambiar de equipo; **MÁXIMO** se mantiene hasta que acaba la partida.
 - **Tiembla** cuando estás a punto de superar tu mejor racha.
+- **Fin de ronda justo**: cuando acaba la ronda o la partida, el equipo que pierde está indefenso. Las kills de esa humillación no cuentan y morir indefenso no rompe tu racha. Se detecta solo en el registro de muertes (una ráfaga de kills con crítico de un equipo); las puñaladas y los headshots nunca la activan.
+- **Un récord para cada clase**: la clase se detecta por el arma con la que matas. Cada una de las 9 clases guarda su récord de siempre (con fecha y mapa) además de tu récord global, y el contador puede mostrar el de la clase que llevas.
+- **Más estilo**: tamaño de las etiquetas, cursiva, alineación, un color por línea, un número que se calienta con la racha, brillo permanente, panel de fondo, chispas, arcoíris y animaciones de kill (pop, rebote o salto).
 - **Sonidos** al matar, batir el récord, llegar a un hito, morir o cambiar de equipo (los de TF2 o cualquier `.wav` / `.mp3`).
-- **Animaciones** fluidas, **más de 90 opciones**, **12 temas**, **13 idiomas**, menú de bandeja, atajos globales y estadísticas de siempre.
-- Un único exe de ~1,5 MB que usa unos 20 MB de RAM.
+- **Animaciones** fluidas, **más de 130 opciones**, **12 temas**, **13 idiomas**, menú de bandeja, atajos globales y estadísticas de siempre.
+- Un único exe de ~1,6 MB que usa unos 20 MB de RAM.
 
 **¿Es seguro?** Sí. No inyecta nada ni lee la memoria del juego: solo lee `console.log`, que TF2 escribe cuando lo abres con `-condebug`.
 

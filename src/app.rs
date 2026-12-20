@@ -140,7 +140,7 @@ pub fn event_sound(cfg: &Config, e: &StreakEvent) -> Option<(String, f32)> {
             }
         }
         EventKind::TeamChange => pick(&cfg.sound_team, cfg.vol_team),
-        EventKind::NewMatch => None,
+        EventKind::NewMatch | EventKind::Ignored | EventKind::Adjust => None,
     }
 }
 
@@ -193,6 +193,10 @@ pub struct App {
     test_monitor: Option<(RECT, RECT)>,
     /// --close-with-tf2: cerrar al salir de TF2 solo en esta sesión (lanzador .bat)
     close_flag: bool,
+    /// Récords cambiados hace poco (por si eran de fin de ronda): (hora, clase o -1 = global, valor anterior)
+    rec_undo: Vec<(f64, i8, crate::config::ClassRec)>,
+    /// Cuándo apareció el contador (para la entrada suave)
+    overlay_shown_at: f64,
 }
 
 fn load_cursor(id: usize) -> HCURSOR {
@@ -282,6 +286,13 @@ fn fmt_recent(lang: &Lang, e: &crate::tracker::RecentEntry) -> String {
         RecentKind::Suicide => lang.tf("recent.suicide", &[&n]),
         RecentKind::TeamChange => lang.tf("recent.team", &[&n]),
         RecentKind::TeamChangeIgnored => lang.tn("recent.team_ignored"),
+        RecentKind::Humiliation => lang.tf("recent.humiliation", &[&n]),
+        RecentKind::HumiliationKill => lang.tf("recent.humil_kill", &[&e.text]),
+        RecentKind::HumiliationDeath => lang.tf("recent.humil_death", &[&e.text, &n]),
+        RecentKind::ClassRecord => {
+            let cname = crate::classes::from_id(&e.text).map(|c| lang.t(&format!("class.{}", crate::classes::IDS[c as usize])).to_string()).unwrap_or_default();
+            lang.tf("recent.class_record", &[&cname, &n])
+        }
     };
     format!("{}   {}", e.time, body)
 }
@@ -428,7 +439,10 @@ impl App {
             selftest: arg_after(args, "--selftest").map(|d| (PathBuf::from(d), util::now(), 0)),
             test_monitor: None,
             close_flag: args.iter().any(|a| a == "--close-with-tf2" || a == "--cerrar-con-tf2"),
+            rec_undo: Vec::new(),
+            overlay_shown_at: 0.0,
         });
+        app.tracker.last_class = app.stats.last_class;
         if app.selftest.is_some() {
             app.test_monitor = secondary_monitor();
             util::log(&format!("selftest: monitor secundario {:?}", app.test_monitor.map(|(w, _)| (w.left, w.top, w.right, w.bottom))));
@@ -468,6 +482,10 @@ impl App {
         self.tracker.record_every_kill = c.record_every_kill;
         self.tracker.record_min_prev = c.record_min_prev.round() as u32;
         self.tracker.count_suicides = c.count_suicides;
+        self.tracker.ignore_humiliation = c.ignore_humiliation;
+        self.tracker.protect_humiliation_death = c.protect_humiliation_death;
+        self.tracker.humiliation_secs = c.humiliation_seconds as f64;
+        self.tracker.humiliation_min_crits = c.humiliation_crits.round() as u32;
         self.tracker.set_building_words(&c.building_words);
     }
 
@@ -777,6 +795,9 @@ impl App {
             None => return,
         };
         let tracker = &mut self.tracker;
+        tracker.clock = now;
+        // al releer el log de golpe no hay tiempos reales: sin detección de fin de ronda
+        tracker.timing = !self.replaying;
         let mut reset = false;
         t.poll(&mut |line: &str| tracker.process_line(line), &mut reset);
         let evs: Vec<StreakEvent> = tracker.events.drain(..).collect();
@@ -800,13 +821,53 @@ impl App {
             EventKind::Kill | EventKind::RecordBroken => self.stats.kills += 1,
             EventKind::Death => self.stats.deaths += 1,
             EventKind::NewMatch => self.stats.matches += 1,
-            EventKind::TeamChange => {}
+            EventKind::Adjust => {
+                // fin de ronda detectado tarde: fuera las kills/muertes y los récords de la ráfaga
+                self.stats.kills = self.stats.kills.saturating_sub(e.kills_removed as u64);
+                self.stats.deaths = self.stats.deaths.saturating_sub(e.deaths_removed as u64);
+                let since = now - e.age as f64 - 0.5;
+                while let Some((t, slot, old)) = self.rec_undo.last().cloned() {
+                    if t < since {
+                        break;
+                    }
+                    self.rec_undo.pop();
+                    if slot < 0 {
+                        self.stats.best_ever = old.best;
+                        self.stats.best_ever_date = old.date;
+                        self.stats.best_ever_map = old.map;
+                    } else {
+                        self.stats.classes[slot as usize] = old;
+                    }
+                }
+            }
+            EventKind::TeamChange | EventKind::Ignored => {}
         }
         self.stats.dirty = true;
+        self.rec_undo.retain(|r| now - r.0 < 60.0);
+        if let Some(c) = self.tracker.shown_class() {
+            self.stats.last_class = Some(c);
+        }
         if self.tracker.best > self.stats.best_ever {
+            let old = crate::config::ClassRec { best: self.stats.best_ever, date: self.stats.best_ever_date.clone(), map: self.stats.best_ever_map.clone() };
+            self.rec_undo.push((now, -1, old));
             self.stats.best_ever = self.tracker.best;
             self.stats.best_ever_date = util::date_ymd();
             self.stats.best_ever_map = self.tracker.map_name.clone();
+        }
+        if matches!(e.kind, EventKind::Kill | EventKind::RecordBroken) {
+            if let Some(c) = e.class {
+                let slot = &mut self.stats.classes[c as usize];
+                if e.streak > slot.best {
+                    let first = slot.best == 0;
+                    let old = slot.clone();
+                    *slot = crate::config::ClassRec { best: e.streak, date: util::date_ymd(), map: self.tracker.map_name.clone() };
+                    self.rec_undo.push((now, c as i8, old.clone()));
+                    // se avisa al superar un récord de clase que ya existía (no en cada kill del primero)
+                    if !first && e.streak == old.best + 1 {
+                        self.tracker.add_recent(RecentKind::ClassRecord, crate::classes::IDS[c as usize], e.streak);
+                    }
+                }
+            }
         }
         if let Some((id, vol)) = event_sound(&self.cfg, &e) {
             self.play(&id, vol, now);
@@ -866,15 +927,28 @@ impl App {
         let k = area.3 as f32 / 1080.0;
         let mut lay = overlay::Layout::from(&self.cfg, k);
         let use_demo = self.settings.as_ref().map(|s| s.desktop_preview).unwrap_or(false);
-        let fr = if use_demo {
+        let rec = overlay::Records { ever: self.stats.best_ever, class: self.stats.class_bests() };
+        let mut fr = if use_demo {
             let st = self.settings.as_mut().unwrap();
-            st.demo_anim.build(&st.cfg, &st.demo, &self.labels, self.stats.best_ever, now, lay.cap)
+            st.demo_anim.build(&st.cfg, &st.demo, &self.labels, &rec, now, lay.cap)
         } else {
-            self.anim.build(&self.cfg, &self.tracker, &self.labels, self.stats.best_ever, now, lay.cap)
+            self.anim.build(&self.cfg, &self.tracker, &self.labels, &rec, now, lay.cap)
         };
         lay.global_offset = fr.global_offset;
         let cfg_for = if use_demo { &self.settings.as_ref().unwrap().cfg } else { &self.cfg };
-        let alpha = ((cfg_for.opacity / 100.0) * fr.alpha).clamp(0.0, 1.0);
+        // entrada suave al aparecer
+        if !self.overlay.shown {
+            self.overlay_shown_at = now;
+        }
+        let mut fade = 1.0;
+        if cfg_for.fade_in {
+            let p = ((now - self.overlay_shown_at) / 0.35).clamp(0.0, 1.0) as f32;
+            fade = p * p * (3.0 - 2.0 * p);
+            if p < 1.0 {
+                fr.animating = true;
+            }
+        }
+        let alpha = ((cfg_for.opacity / 100.0) * fr.alpha * fade).clamp(0.0, 1.0);
         let a8 = (alpha * 255.0).round() as u8;
         let mut key = util::hash_mix(lay.hash(), self.overlay_font_key);
         for l in &fr.lines {
