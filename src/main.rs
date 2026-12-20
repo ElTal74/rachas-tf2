@@ -275,7 +275,15 @@ fn save_png(pm: &tiny_skia::Pixmap, path: &PathBuf) {
 /// Cada clip va a su carpeta con 0000.png, 0001.png... a 30 fps y un events.txt con los tiempos.
 fn promo(dir: &Path, args: &[String]) {
     let code = arg_after(args, "--lang").unwrap_or_else(|| "es".into());
-    let (w, h): (u32, u32) = (1400, 800);
+    let k: f32 = arg_after(args, "--k").and_then(|v| v.parse().ok()).unwrap_or(1.3);
+    let only = arg_after(args, "--only");
+    let (w, h): (u32, u32) = ((1100.0 * k) as u32, (560.0 * k) as u32);
+    let _ = std::fs::create_dir_all(dir);
+    if only.is_none() {
+        // fondos: horizontal y una tira ancha para recortar el vertical sin deformar
+        save_png(&settings::draw_scene(1920, 1080), &dir.join("scene_h.png"));
+        save_png(&settings::draw_scene(3414, 1920), &dir.join("scene_v.png"));
+    }
     let fps = 30.0;
     let steam = locate::find_steam_path();
     let tf = locate::find_tf_dir("", steam.as_deref()).map(|(d, _)| d);
@@ -293,15 +301,17 @@ fn promo(dir: &Path, args: &[String]) {
     }
     let mut clips: Vec<Clip> = Vec::new();
     let mut c = base.clone();
-    c.position = "middle-center".into();
+    c.position = "bottom-left".into();
     c.align = "left".into();
+    c.margin_x = 60.0;
+    c.margin_y = 60.0;
     c.show_class_record = true;
     // racha: 10 kills seguidas, temblor cerca del máximo, récord con chispas y récord de clase
     let mut ev = Vec::new();
     for i in 0..10 {
-        ev.push((0.6 + i as f64 * 0.62, "kill"));
+        ev.push((0.5 + i as f64 * 0.5, "kill"));
     }
-    clips.push(Clip { name: "streak", cfg: c.clone(), demo: (7, 0, 12, 3), class: 4, class_rec: 9, dur: 7.6, events: ev });
+    clips.push(Clip { name: "streak", cfg: c.clone(), demo: (7, 0, 12, 3), class: 4, class_rec: 9, dur: 6.5, events: ev });
     // fin de ronda: las kills no cuentan y el número se apaga
     clips.push(Clip {
         name: "humiliation",
@@ -309,8 +319,8 @@ fn promo(dir: &Path, args: &[String]) {
         demo: (9, 9, 20, 3),
         class: 4,
         class_rec: 12,
-        dur: 4.2,
-        events: vec![(0.5, "humil"), (1.1, "ignored"), (1.8, "ignored"), (2.5, "ignored")],
+        dur: 4.0,
+        events: vec![(0.5, "humil"), (1.0, "ignored"), (1.5, "ignored"), (2.0, "ignored"), (2.5, "ignored")],
     });
     // estilos
     let mut s1 = c.clone();
@@ -351,6 +361,9 @@ fn promo(dir: &Path, args: &[String]) {
     clips.push(Clip { name: "thumb", cfg: th, demo: (23, 23, 40, 2), class: 8, class_rec: 23, dur: 1.0, events: vec![(0.05, "kill")] });
 
     for clip in &clips {
+        if only.as_deref().map_or(false, |o| !o.split(',').any(|x| x == clip.name)) {
+            continue;
+        }
         let out = dir.join(clip.name);
         let _ = std::fs::create_dir_all(&out);
         let (ofont, _) = font::overlay_fontset(&clip.cfg.font, "", tf.as_deref(), lang.code);
@@ -365,7 +378,6 @@ fn promo(dir: &Path, args: &[String]) {
         let mut an = overlay::Animator::default();
         let t0 = 5000.0;
         an.last_event_at = t0;
-        let k = 1.7;
         let frames = (clip.dur * fps).round() as usize;
         let mut done = vec![false; clip.events.len()];
         let mut log = String::new();
