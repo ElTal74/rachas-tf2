@@ -191,6 +191,8 @@ pub struct App {
     selftest: Option<(PathBuf, f64, u32)>,
     /// Monitor secundario para la autoprueba: (área de trabajo, monitor completo)
     test_monitor: Option<(RECT, RECT)>,
+    /// --close-with-tf2: cerrar al salir de TF2 solo en esta sesión (lanzador .bat)
+    close_flag: bool,
 }
 
 fn load_cursor(id: usize) -> HCURSOR {
@@ -425,6 +427,7 @@ impl App {
             modal_timer: false,
             selftest: arg_after(args, "--selftest").map(|d| (PathBuf::from(d), util::now(), 0)),
             test_monitor: None,
+            close_flag: args.iter().any(|a| a == "--close-with-tf2" || a == "--cerrar-con-tf2"),
         });
         if app.selftest.is_some() {
             app.test_monitor = secondary_monitor();
@@ -746,7 +749,7 @@ impl App {
         if self.tf2.pid == 0 && was != 0 {
             util::log("TF2 se ha cerrado");
             self.tracker.in_match = false;
-            if self.cfg.close_with_tf2 && self.tf2_seen {
+            if (self.cfg.close_with_tf2 || self.close_flag) && self.tf2_seen {
                 self.quit = true;
             }
         }
@@ -1759,12 +1762,14 @@ pub fn run(args: Vec<String>) {
         SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     }
     // Una sola copia: si ya hay otra abierta, se le pide que abra los ajustes
+    // (salvo si nos lanza el inicio de Windows o el .bat, que no deben abrir ventanas)
+    let quiet = args.iter().any(|a| matches!(a.as_str(), "--autostart" | "--close-with-tf2" | "--cerrar-con-tf2"));
     let mutex_name = wide("Local\\RachasTF2.v3.SingleInstance");
     let mutex = unsafe { CreateMutexW(std::ptr::null(), 0, mutex_name.as_ptr()) };
     if unsafe { GetLastError() } == ERROR_ALREADY_EXISTS {
         let cls = wide(HOST_CLASS);
         let h = unsafe { FindWindowW(cls.as_ptr(), std::ptr::null()) };
-        if h != 0 {
+        if h != 0 && !quiet {
             unsafe {
                 AllowSetForegroundWindow(u32::MAX);
                 PostMessageW(h, WM_OPEN_SETTINGS, 0, 0);
