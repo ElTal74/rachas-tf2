@@ -862,7 +862,7 @@ impl Animator {
         }
 
         // Fin de ronda: las kills no cuentan, el número se apaga un poco
-        let humil = cfg.humiliation_tint && cfg.ignore_humiliation && t.humiliation_active(now);
+        let humil = cfg.humiliation_tint && ((cfg.ignore_humiliation && t.humiliation_active(now)) || t.prep_active(now));
         let hcol = Col::from_rgb(cfg.humiliation_color);
         if humil {
             let breathe = (0.78 + 0.12 * (now * 2.0 * std::f64::consts::PI * 0.8).sin()) as f32;

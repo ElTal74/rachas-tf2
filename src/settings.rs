@@ -1319,6 +1319,14 @@ fn page_behavior(ui: &mut Ui, fl: &mut Flow, cfg: &mut Config, _ctx: &Ctx, acts:
     ui.disabled = false;
     card_end(ui, fl, c);
 
+    let mut c = card(ui, fl, "card.warmup", Icon::Flag);
+    ch |= toggle_row(ui, fl, &mut c, "beh.warmup_ignore", &mut cfg.ignore_warmup);
+    ui.disabled = !cfg.ignore_warmup;
+    ch |= slider_row(ui, fl, &mut c, "beh.warmup_seconds", &mut cfg.warmup_seconds, 0.0, 120.0, 5.0, " s");
+    ch |= slider_row(ui, fl, &mut c, "beh.setup_seconds", &mut cfg.setup_seconds, 0.0, 120.0, 5.0, " s");
+    ui.disabled = false;
+    card_end(ui, fl, c);
+
     let mut c = card(ui, fl, "card.hotkeys", Icon::Keyboard);
     ch |= toggle_row(ui, fl, &mut c, "beh.hotkeys", &mut cfg.hotkeys);
     ui.disabled = !cfg.hotkeys;

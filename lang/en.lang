@@ -442,3 +442,14 @@ recent.humiliation = End of round · {0} kill(s) not counted
 recent.humil_kill = Not counted (end of round): {0}
 recent.humil_death = Killed defenseless by {0} · streak kept ({1})
 recent.class_record = New {0} record · {1}
+
+# v3.2: calentamiento y preparación
+card.warmup = Start of the match (warm-up and setup)
+beh.warmup_ignore = Warm-up and setup kills do not count
+beh.warmup_ignore_hint = Neither kills nor deaths count while waiting for players or during setup time. TF2 does not log these phases, so they are worked out from the map change, the players present when you join and the time. As soon as someone captures or defends a point, counting resumes.
+beh.warmup_seconds = Warm-up length
+beh.warmup_seconds_hint = Counted from when you enter a match that is just starting.
+beh.setup_seconds = Setup length
+beh.setup_seconds_hint = Only on maps with setup time (payload and attack/defend).
+recent.warmup_kill = Not counted (warm-up or setup): {0}
+recent.warmup_death = Death not counted (warm-up or setup): {0}

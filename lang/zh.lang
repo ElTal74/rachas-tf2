@@ -428,3 +428,14 @@ recent.humiliation = 回合结束 · {0} 次击杀未计数
 recent.humil_kill = 未计数（回合结束）：{0}
 recent.humil_death = 无力反抗时被 {0} 击杀 · 连杀保留（{1}）
 recent.class_record = 新的{0}纪录 · {1}
+
+# v3.2: calentamiento y preparación
+card.warmup = 比赛开始（热身和准备阶段）
+beh.warmup_ignore = 热身和准备阶段的击杀不计数
+beh.warmup_ignore_hint = 等待玩家和准备阶段中，击杀和死亡都不计数。TF2 不会在日志中记录这些阶段：通过换图、加入时的玩家数和时间推断。一旦有人占领或防守控制点，就恢复计数。
+beh.warmup_seconds = 热身时长
+beh.warmup_seconds_hint = 从你进入刚开始的比赛时算起。
+beh.setup_seconds = 准备阶段时长
+beh.setup_seconds_hint = 仅限有准备时间的地图（推车和攻防）。
+recent.warmup_kill = 未计数（热身或准备阶段）：{0}
+recent.warmup_death = 死亡未计数（热身或准备阶段）：{0}

@@ -54,6 +54,9 @@ pub enum RecentKind {
     Humiliation,
     HumiliationKill,
     HumiliationDeath,
+    /// Kill o muerte en el calentamiento o la preparación
+    WarmupKill,
+    WarmupDeath,
     /// Récord de clase de siempre (text = clase)
     ClassRecord,
 }
@@ -174,6 +177,16 @@ struct Humiliation {
     winner: String,
 }
 
+/// Calentamiento ("esperando jugadores") y preparación: las kills no cuentan
+#[derive(Clone, Debug)]
+struct Prep {
+    /// Desde aquí debería haber calma: muchas kills seguidas = la ronda ya está en marcha
+    calm_from: f64,
+    until: f64,
+    /// Empezó al entrar en una partida nueva (y no con una ronda nueva)
+    fresh: bool,
+}
+
 #[derive(Clone, Debug)]
 struct Snap {
     current: u32,
@@ -196,6 +209,25 @@ enum UserEv {
 const ME: &str = "\u{1}me";
 /// Tiempo máximo entre dos kills de la misma ráfaga de fin de ronda
 const BURST_GAP: f64 = 8.0;
+/// Con esta gente o menos al entrar, la partida está empezando (en Casual son 24)
+const FRESH_PLAYERS: u32 = 16;
+/// En la preparación los equipos están separados: tantas kills en tan poco tiempo son juego real
+const LIVE_KILLS: usize = 5;
+const LIVE_WINDOW: f64 = 20.0;
+/// Mapas cp_ con preparación (los cp_ simétricos no tienen)
+const SETUP_CP: [&str; 18] = [
+    "dustbowl", "gravelpit", "gorge", "steel", "egypt", "junction", "mountainlab", "mossrock", "mercenarypark", "snowplow", "manor", "degrootkeep",
+    "sulfur", "hadal", "altitude", "overgrown", "fortezza", "hardwood",
+];
+
+/// ¿El mapa empieza las rondas con tiempo de preparación?
+fn has_setup(map: &str) -> bool {
+    let m = map.rsplit('/').next().unwrap_or(map).to_lowercase();
+    if m.starts_with("pl_") {
+        return true;
+    }
+    m.strip_prefix("cp_").map(|r| SETUP_CP.iter().any(|x| r.starts_with(x))).unwrap_or(false)
+}
 
 #[derive(Clone, Debug)]
 pub struct Tracker {
@@ -224,6 +256,10 @@ pub struct Tracker {
     pub protect_humiliation_death: bool,
     pub humiliation_secs: f64,
     pub humiliation_min_crits: u32,
+    /// No contar en el calentamiento ni en la preparación
+    pub ignore_warmup: bool,
+    pub warmup_secs: f64,
+    pub setup_secs: f64,
     /// Hora (segundos) de las líneas que se van a procesar
     pub clock: f64,
     /// false al releer el log entero de golpe: no hay tiempos reales
@@ -238,6 +274,9 @@ pub struct Tracker {
     humil: Option<Humiliation>,
     last_capture: f64,
     hist: VecDeque<(f64, Snap, UserEv)>,
+    prep: Option<Prep>,
+    prep_kills: VecDeque<f64>,
+    connecting: bool,
 }
 
 impl Default for Tracker {
@@ -263,6 +302,9 @@ impl Default for Tracker {
             protect_humiliation_death: true,
             humiliation_secs: 15.0,
             humiliation_min_crits: 3,
+            ignore_warmup: true,
+            warmup_secs: 40.0,
+            setup_secs: 60.0,
             clock: 0.0,
             timing: true,
             recent: Vec::new(),
@@ -274,6 +316,9 @@ impl Default for Tracker {
             humil: None,
             last_capture: -1.0e9,
             hist: VecDeque::new(),
+            prep: None,
+            prep_kills: VecDeque::new(),
+            connecting: false,
         }
     }
 }
@@ -350,6 +395,12 @@ fn is_team_change_phrase(rest: &str) -> bool {
         return false;
     }
     has_any(&l, &TEAM_WORDS) && has_any(&l, &MOVE_WORDS)
+}
+
+/// "Se han cambiado los equipos.": empieza una ronda nueva con los bandos cambiados
+fn is_teams_swapped(line: &str) -> bool {
+    let l = line.trim_start_matches(['¡', '*', ' ']).to_lowercase();
+    ["teams ", "los equipos", "se han", "as equipes", "les équipes", "die teams", "команды", "drużyny"].iter().any(|s| l.starts_with(s))
 }
 
 /// Avisos sin nombre que te afectan a ti (o a todos).
@@ -443,7 +494,51 @@ impl Tracker {
         self.humil.as_ref().map(|h| now < h.until).unwrap_or(false)
     }
 
+    /// ¿Calentamiento o preparación? (las kills no cuentan)
+    pub fn prep_active(&self, now: f64) -> bool {
+        self.ignore_warmup && self.prep.as_ref().map(|p| now < p.until).unwrap_or(false)
+    }
+
+    /// Partida nueva: calentamiento y, si el mapa la tiene, preparación
+    fn start_warmup(&mut self) {
+        if !self.timing || !self.ignore_warmup {
+            return;
+        }
+        let calm_from = self.clock + self.warmup_secs;
+        let until = calm_from + if has_setup(&self.map_name) { self.setup_secs } else { 0.0 };
+        self.prep = Some(Prep { calm_from, until, fresh: true });
+        self.prep_kills.clear();
+    }
+
+    /// Ronda nueva en un mapa con preparación
+    fn start_setup(&mut self, from: f64) {
+        if !self.timing || !self.ignore_warmup || !has_setup(&self.map_name) {
+            return;
+        }
+        self.prep = Some(Prep { calm_from: from, until: from + self.setup_secs, fresh: false });
+        self.prep_kills.clear();
+    }
+
+    /// Una kill cualquiera: si hay demasiadas en plena preparación, la ronda ya ha empezado
+    fn prep_kill_seen(&mut self) {
+        let calm_from = match &self.prep {
+            Some(p) => p.calm_from,
+            None => return,
+        };
+        if self.clock < calm_from {
+            return;
+        }
+        while self.prep_kills.front().map(|t| self.clock - t > LIVE_WINDOW).unwrap_or(false) {
+            self.prep_kills.pop_front();
+        }
+        self.prep_kills.push_back(self.clock);
+        if self.prep_kills.len() >= LIVE_KILLS {
+            self.prep = None;
+        }
+    }
+
     pub fn reset_all(&mut self) {
+        self.prep = None;
         self.current = 0;
         self.best = 0;
         self.total = 0;
@@ -473,6 +568,7 @@ impl Tracker {
         self.class_best = [0; classes::COUNT];
         self.class_best[4] = best.max(current);
         self.humil = None;
+        self.prep = None;
         self.events.clear();
     }
 
@@ -536,22 +632,49 @@ impl Tracker {
         }
         if let Some(h) = &self.humil {
             if self.clock >= h.until {
+                // Tras la humillación empieza otra ronda, con su preparación
+                let from = h.until;
                 self.humil = None;
+                self.start_setup(from);
             }
+        }
+        if self.prep.as_ref().map(|p| self.clock >= p.until).unwrap_or(false) {
+            self.prep = None;
         }
         // Carga de mapa / conexión a un servidor = partida nueva
         if let Some(m) = line.strip_prefix("Map: ") {
+            // Mapa nuevo sin haberse conectado a otro servidor: la partida empieza de cero
+            let fresh = self.in_match && !self.connecting;
+            self.connecting = false;
             self.new_match(Some(m.trim()));
+            if fresh {
+                self.start_warmup();
+            }
             return;
+        }
+        if let Some(r) = line.strip_prefix("Players: ") {
+            let n = r.split('/').next().and_then(|x| x.trim().parse::<u32>().ok());
+            if n.map(|n| n <= FRESH_PLAYERS).unwrap_or(false) && self.in_match && self.prep.is_none() && self.total == 0 && self.deaths == 0 {
+                self.start_warmup();
+            }
+            return;
+        }
+        if line.starts_with("Connecting to ") {
+            self.connecting = true;
         }
         if line == "Client reached server_spawn." || line.starts_with("---- Host_NewGame") {
             self.new_match(None);
             return;
         }
+        // Tu propio aviso de conexión: ya has terminado de cargar, el tiempo cuenta desde aquí
+        if self.prep.as_ref().map(|p| p.fresh && self.clock < p.calm_from + 60.0).unwrap_or(false) && self.is_my_connection(line) {
+            self.start_warmup();
+            return;
+        }
         if self.try_death_notice(line) {
             return;
         }
-        if self.try_capture(line) {
+        if self.try_capture(line) || self.try_defend(line) {
             return;
         }
         if self.try_team_change(line) {
@@ -569,6 +692,28 @@ impl Tracker {
             }
             self.in_match = false;
             self.humil = None;
+            self.prep = None;
+        }
+    }
+
+    fn is_my_connection(&self, line: &str) -> bool {
+        self.names.iter().any(|me| {
+            line.strip_prefix(me.as_str()).and_then(|r| r.strip_prefix(' ')).map_or(false, |r| {
+                let r = r.to_lowercase();
+                r.len() < 60
+                    && has_any(&r, &["connected", "joined the game", "conectado", "conectou", "entrou", "connect", "conness", "verbunden", "beigetreten", "подключ", "під'єдн", "połącz", "dołącz", "bağlan", "katıl", "连接", "接続", "접속", "연결"])
+            })
+        })
+    }
+
+    /// "X defended el primer punto for team #2"
+    fn try_defend(&mut self, line: &str) -> bool {
+        match line.find(" defended ") {
+            Some(p) if p > 0 && line.contains(" for team #") && !looks_like_chat(&line[..p]) => {
+                self.prep = None;
+                true
+            }
+            _ => false,
         }
     }
 
@@ -582,6 +727,7 @@ impl Tracker {
             return false;
         }
         self.last_capture = self.clock;
+        self.prep = None; // solo se puede capturar con la ronda en marcha
         let who: Vec<String> = line[..p].split(", ").map(|s| self.key(s)).collect();
         for w in who.iter().skip(1) {
             if !self.teams.relate(&who[0], w, 0) {
@@ -597,6 +743,10 @@ impl Tracker {
         }
         if is_self_team_change(line) {
             self.humil = None;
+            if is_teams_swapped(line) {
+                let now = self.clock;
+                self.start_setup(now);
+            }
             self.on_team_change(line);
             return true;
         }
@@ -765,6 +915,7 @@ impl Tracker {
         if killer == victim {
             return;
         }
+        self.prep_kill_seen();
         if !self.teams.relate(&killer, &victim, 1) {
             // Alguien ha cambiado de equipo: se empieza de cero
             self.teams.clear();
@@ -933,6 +1084,13 @@ impl Tracker {
             self.class = Some(c);
             self.last_class = Some(c);
         }
+        if self.prep_active(self.clock) {
+            let cur = self.current;
+            self.emit(StreakEvent::new(EventKind::Ignored, cur, 0, false, self.shown_class()));
+            let text = if weapon.is_empty() { victim.to_string() } else { format!("{} ({})", victim, weapon) };
+            self.add_recent(RecentKind::WarmupKill, &text, cur);
+            return;
+        }
         if self.ignore_humiliation && self.humil.is_some() {
             let cur = self.current;
             self.emit(StreakEvent::new(EventKind::Ignored, cur, 0, false, self.shown_class()));
@@ -945,6 +1103,13 @@ impl Tracker {
     }
 
     fn user_death(&mut self, kind: RecentKind, killer: &str) {
+        if self.prep_active(self.clock) {
+            let cur = self.current;
+            self.class = None;
+            self.emit(StreakEvent::new(EventKind::Ignored, cur, 0, false, self.shown_class()));
+            self.add_recent(RecentKind::WarmupDeath, killer, cur);
+            return;
+        }
         if self.ignore_humiliation && self.protect_humiliation_death && self.humil.is_some() {
             let cur = self.current;
             self.class = None;
@@ -1209,9 +1374,11 @@ mod tests {
         assert!(t.events.iter().any(|e| e.kind == EventKind::Adjust && e.kills_removed == 1));
         feed(&mut t, 1.0, &["ElTal killed X with kunai. (crit)", "ElTal killed Sentry Gun (Z) with kunai. (crit)"]);
         assert_eq!((t.current, t.total), (2, 2));
-        // ronda nueva
+        // ronda nueva: primero la preparación (es un mapa pl_) y luego ya cuenta
         feed(&mut t, 20.0, &["ElTal killed Y with kunai."]);
-        assert!(!t.humiliation_active(t.clock));
+        assert!(!t.humiliation_active(t.clock) && t.prep_active(t.clock));
+        assert_eq!((t.current, t.total), (2, 2));
+        feed(&mut t, 60.0, &["ElTal killed Y with kunai."]);
         assert_eq!((t.current, t.best, t.total), (3, 3, 3));
     }
 
@@ -1265,5 +1432,80 @@ mod tests {
         );
         assert!(!t.humiliation_active(t.clock));
         assert_eq!(t.current, 4);
+    }
+
+    fn join(t: &mut Tracker, map: &str, players: u32) {
+        t.process_line("Connecting to 1.2.3.4:27015");
+        t.process_line(&format!("Map: {}", map));
+        t.process_line(&format!("Players: {} / 32", players));
+        t.process_line("Client reached server_spawn.");
+    }
+
+    #[test]
+    fn warmup_kills_do_not_count() {
+        let mut t = tr();
+        join(&mut t, "koth_viaduct", 12);
+        t.clock += 25.0; // cargando el mapa
+        t.process_line("ElTal se ha conectado");
+        feed(&mut t, 10.0, &["ElTal killed X with kunai. (crit)", "X killed ElTal with minigun.", "ElTal killed Y with kunai. (crit)"]);
+        assert_eq!((t.current, t.best, t.total, t.deaths), (0, 0, 0, 0));
+        feed(&mut t, 15.0, &["ElTal killed X with kunai. (crit)"]);
+        assert_eq!((t.current, t.total), (1, 1));
+    }
+
+    #[test]
+    fn joining_a_running_match_counts() {
+        let mut t = tr();
+        join(&mut t, "pl_upward", 23);
+        feed(&mut t, 2.0, &["ElTal killed X with kunai."]);
+        assert_eq!(t.total, 1);
+    }
+
+    #[test]
+    fn map_change_starts_warmup_and_setup() {
+        let mut t = match_with_teams();
+        t.process_line("Map: pl_upward");
+        t.process_line("Players: 24 / 32");
+        feed(&mut t, 30.0, &["ElTal killed X with kunai.", "ElTal killed Y with kunai."]); // 30 s y 60 s
+        assert_eq!(t.total, 0);
+        // alguien captura: la ronda está en marcha
+        feed(&mut t, 5.0, &["X, Y captured el primer punto for team #3", "ElTal killed X with kunai."]);
+        assert_eq!(t.total, 1);
+    }
+
+    #[test]
+    fn setup_after_teams_switch() {
+        let mut t = match_with_teams();
+        let before = t.total;
+        t.process_line("Se han cambiado los equipos.");
+        feed(&mut t, 20.0, &["ElTal killed X with kunai.", "ElTal killed Y with kunai."]);
+        assert_eq!(t.total, before);
+        feed(&mut t, 25.0, &["ElTal killed X with kunai."]);
+        assert_eq!(t.total, before + 1);
+    }
+
+    #[test]
+    fn heavy_fighting_ends_setup() {
+        let mut t = match_with_teams();
+        let before = t.total;
+        t.process_line("Se han cambiado los equipos.");
+        feed(&mut t, 2.0, &["X killed Al with minigun.", "Al killed Y with minigun.", "Bo killed Z with minigun.", "Y killed Bo with minigun.", "X killed Bo with minigun."]);
+        feed(&mut t, 2.0, &["ElTal killed X with kunai."]);
+        assert_eq!(t.total, before + 1);
+    }
+
+    #[test]
+    fn warmup_can_be_turned_off() {
+        let mut t = tr();
+        t.ignore_warmup = false;
+        join(&mut t, "pl_upward", 2);
+        feed(&mut t, 2.0, &["ElTal killed X with kunai."]);
+        assert_eq!(t.total, 1);
+    }
+
+    #[test]
+    fn maps_with_setup() {
+        assert!(has_setup("pl_camber") && has_setup("cp_dustbowl") && has_setup("workshop/pl_x.ugc1"));
+        assert!(!has_setup("koth_viaduct") && !has_setup("cp_process_final") && !has_setup("plr_hightower"));
     }
 }

@@ -153,6 +153,9 @@ pub struct Config {
     pub protect_humiliation_death: bool,
     pub humiliation_seconds: f32,
     pub humiliation_crits: f32,
+    pub ignore_warmup: bool,
+    pub warmup_seconds: f32,
+    pub setup_seconds: f32,
     pub hotkeys: bool,
     pub hotkey_toggle: String,
     pub hotkey_reset: String,
@@ -289,6 +292,9 @@ impl Default for Config {
             protect_humiliation_death: true,
             humiliation_seconds: 15.0,
             humiliation_crits: 3.0,
+            ignore_warmup: true,
+            warmup_seconds: 40.0,
+            setup_seconds: 60.0,
             hotkeys: false,
             hotkey_toggle: "Ctrl+Shift+F9".into(),
             hotkey_reset: "Ctrl+Shift+F10".into(),
@@ -465,6 +471,9 @@ impl Config {
                 "protecthumiliationdeath" => cfg.protect_humiliation_death = b(v, true),
                 "humiliationseconds" => cfg.humiliation_seconds = n(v, 15.0, 5.0, 30.0).round(),
                 "humiliationcrits" => cfg.humiliation_crits = n(v, 3.0, 2.0, 6.0).round(),
+                "ignorewarmup" => cfg.ignore_warmup = b(v, true),
+                "warmupseconds" => cfg.warmup_seconds = n(v, 40.0, 0.0, 120.0).round(),
+                "setupseconds" => cfg.setup_seconds = n(v, 60.0, 0.0, 120.0).round(),
                 "textomaximo" => cfg.label_max = label(v, "MÁXIMO"),
                 "textoactual" => cfg.label_current = label(v, "ACTUAL"),
                 "textototal" => cfg.label_total = label(v, "TOTAL"),
@@ -751,6 +760,9 @@ impl Config {
         let _ = writeln!(s, "ProtectHumiliationDeath={}", bs(self.protect_humiliation_death));
         let _ = writeln!(s, "HumiliationSeconds={}", f(self.humiliation_seconds));
         let _ = writeln!(s, "HumiliationCrits={}", f(self.humiliation_crits));
+        let _ = writeln!(s, "IgnoreWarmup={}", bs(self.ignore_warmup));
+        let _ = writeln!(s, "WarmupSeconds={}", f(self.warmup_seconds));
+        let _ = writeln!(s, "SetupSeconds={}", f(self.setup_seconds));
         let _ = writeln!(s, "Hotkeys={}", bs(self.hotkeys));
         let _ = writeln!(s, "HotkeyToggle={}", self.hotkey_toggle);
         let _ = writeln!(s, "HotkeyReset={}", self.hotkey_reset);

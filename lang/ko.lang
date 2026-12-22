@@ -428,3 +428,14 @@ recent.humiliation = 라운드 종료 · {0}회 처치 미집계
 recent.humil_kill = 미집계 (라운드 종료): {0}
 recent.humil_death = {0}에게 무방비 상태로 사망 · 연속 처치 유지 ({1})
 recent.class_record = 새 {0} 기록 · {1}
+
+# v3.2: calentamiento y preparación
+card.warmup = 경기 시작 (준비 운동 및 준비 시간)
+beh.warmup_ignore = 준비 운동과 준비 시간의 처치는 집계하지 않음
+beh.warmup_ignore_hint = 플레이어 대기 중과 준비 시간에는 처치와 죽음이 모두 집계되지 않습니다. TF2는 이 단계를 로그에 남기지 않아 맵 변경, 참가 시 인원, 시간으로 추정합니다. 누군가 지점을 점령하거나 방어하면 다시 집계합니다.
+beh.warmup_seconds = 준비 운동 길이
+beh.warmup_seconds_hint = 막 시작하는 경기에 들어간 시점부터 계산합니다.
+beh.setup_seconds = 준비 시간 길이
+beh.setup_seconds_hint = 준비 시간이 있는 맵에서만 (화물 및 공격/방어).
+recent.warmup_kill = 미집계 (준비 운동/준비 시간): {0}
+recent.warmup_death = 죽음 미집계 (준비 운동/준비 시간): {0}

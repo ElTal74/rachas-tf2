@@ -428,3 +428,14 @@ recent.humiliation = ラウンド終了 · {0} キルを数えませんでした
 recent.humil_kill = 数えない（ラウンド終了）：{0}
 recent.humil_death = {0} に無防備な状態で倒された · ストリーク維持（{1}）
 recent.class_record = {0}の新記録 · {1}
+
+# v3.2: calentamiento y preparación
+card.warmup = 試合開始（ウォームアップと準備時間）
+beh.warmup_ignore = ウォームアップと準備時間のキルは数えない
+beh.warmup_ignore_hint = プレイヤー待機中と準備時間は、キルもデスも数えません。TF2 はこれらをログに書かないため、マップ変更、参加時の人数、時間から推定します。誰かがポイントを占領または防衛すると、カウントを再開します。
+beh.warmup_seconds = ウォームアップの長さ
+beh.warmup_seconds_hint = 始まったばかりの試合に入った時点から数えます。
+beh.setup_seconds = 準備時間の長さ
+beh.setup_seconds_hint = 準備時間のあるマップのみ（ペイロードと攻撃/防衛）。
+recent.warmup_kill = 数えない（ウォームアップ/準備時間）：{0}
+recent.warmup_death = デスを数えない（ウォームアップ/準備時間）：{0}

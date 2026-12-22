@@ -428,3 +428,14 @@ recent.humiliation = Fin de manche · {0} kill(s) non compté(s)
 recent.humil_kill = Non compté (fin de manche) : {0}
 recent.humil_death = Tué sans défense par {0} · série conservée ({1})
 recent.class_record = Nouveau record {0} · {1}
+
+# v3.2: calentamiento y preparación
+card.warmup = Début de partie (échauffement et préparation)
+beh.warmup_ignore = Les kills pendant l'échauffement et la préparation ne comptent pas
+beh.warmup_ignore_hint = Pendant l'attente des joueurs et la préparation, ni les kills ni les morts ne comptent. TF2 n'écrit pas ces phases dans le log : elles sont déduites du changement de carte, du nombre de joueurs à ton arrivée et du temps. Dès que quelqu'un capture ou défend un point, le décompte reprend.
+beh.warmup_seconds = Durée de l'échauffement
+beh.warmup_seconds_hint = À partir du moment où tu rejoins une partie qui commence.
+beh.setup_seconds = Durée de la préparation
+beh.setup_seconds_hint = Uniquement sur les cartes avec préparation (charge utile et attaque/défense).
+recent.warmup_kill = Non compté (échauffement ou préparation) : {0}
+recent.warmup_death = Mort non comptée (échauffement ou préparation) : {0}

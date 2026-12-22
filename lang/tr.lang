@@ -428,3 +428,14 @@ recent.humiliation = Tur sonu · {0} öldürme sayılmadı
 recent.humil_kill = Sayılmadı (tur sonu): {0}
 recent.humil_death = {0} tarafından savunmasızken öldürüldün · seri korundu ({1})
 recent.class_record = Yeni {0} rekoru · {1}
+
+# v3.2: calentamiento y preparación
+card.warmup = Maç başlangıcı (ısınma ve hazırlık)
+beh.warmup_ignore = Isınma ve hazırlıktaki öldürmeler sayılmaz
+beh.warmup_ignore_hint = Oyuncular beklenirken ve hazırlık süresinde ne öldürmeler ne de ölümler sayılır. TF2 bu aşamaları loga yazmaz: harita değişimi, girdiğindeki oyuncu sayısı ve süreden anlaşılır. Biri bir noktayı ele geçirince ya da savununca sayım yeniden başlar.
+beh.warmup_seconds = Isınma süresi
+beh.warmup_seconds_hint = Yeni başlayan bir maça girdiğin andan itibaren.
+beh.setup_seconds = Hazırlık süresi
+beh.setup_seconds_hint = Yalnızca hazırlık süresi olan haritalarda (yük ve saldırı/savunma).
+recent.warmup_kill = Sayılmadı (ısınma veya hazırlık): {0}
+recent.warmup_death = Ölüm sayılmadı (ısınma veya hazırlık): {0}

@@ -428,3 +428,14 @@ recent.humiliation = Rundenende · {0} Kill(s) nicht gezählt
 recent.humil_kill = Zählt nicht (Rundenende): {0}
 recent.humil_death = Wehrlos getötet von {0} · Serie behalten ({1})
 recent.class_record = Neuer {0}-Rekord · {1}
+
+# v3.2: calentamiento y preparación
+card.warmup = Matchbeginn (Aufwärmen und Vorbereitung)
+beh.warmup_ignore = Kills beim Aufwärmen und in der Vorbereitung zählen nicht
+beh.warmup_ignore_hint = Beim Warten auf Spieler und in der Vorbereitungszeit zählen weder Kills noch Tode. TF2 protokolliert diese Phasen nicht: Sie werden aus Kartenwechsel, Spielerzahl beim Beitritt und Zeit abgeleitet. Sobald jemand einen Punkt erobert oder verteidigt, wird wieder gezählt.
+beh.warmup_seconds = Dauer des Aufwärmens
+beh.warmup_seconds_hint = Ab dem Beitritt zu einem Match, das gerade beginnt.
+beh.setup_seconds = Dauer der Vorbereitung
+beh.setup_seconds_hint = Nur auf Karten mit Vorbereitungszeit (Payload und Angriff/Verteidigung).
+recent.warmup_kill = Zählt nicht (Aufwärmen oder Vorbereitung): {0}
+recent.warmup_death = Tod nicht gezählt (Aufwärmen oder Vorbereitung): {0}

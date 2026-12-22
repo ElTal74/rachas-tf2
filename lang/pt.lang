@@ -428,3 +428,14 @@ recent.humiliation = Fim de rodada · {0} abate(s) não contado(s)
 recent.humil_kill = Não conta (fim de rodada): {0}
 recent.humil_death = Morto indefeso por {0} · sequência mantida ({1})
 recent.class_record = Novo recorde de {0} · {1}
+
+# v3.2: calentamiento y preparación
+card.warmup = Início da partida (aquecimento e preparação)
+beh.warmup_ignore = Abates no aquecimento e na preparação não contam
+beh.warmup_ignore_hint = Enquanto se espera pelos jogadores e durante a preparação, nem abates nem mortes contam. O TF2 não registra essas fases: elas são deduzidas pela troca de mapa, pelos jogadores presentes ao entrar e pelo tempo. Assim que alguém captura ou defende um ponto, a contagem volta.
+beh.warmup_seconds = Duração do aquecimento
+beh.warmup_seconds_hint = Contada a partir do momento em que você entra em uma partida que está começando.
+beh.setup_seconds = Duração da preparação
+beh.setup_seconds_hint = Só em mapas com preparação (carga explosiva e ataque/defesa).
+recent.warmup_kill = Não conta (aquecimento ou preparação): {0}
+recent.warmup_death = Morte não contada (aquecimento ou preparação): {0}

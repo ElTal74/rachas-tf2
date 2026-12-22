@@ -288,6 +288,8 @@ fn fmt_recent(lang: &Lang, e: &crate::tracker::RecentEntry) -> String {
         RecentKind::TeamChangeIgnored => lang.tn("recent.team_ignored"),
         RecentKind::Humiliation => lang.tf("recent.humiliation", &[&n]),
         RecentKind::HumiliationKill => lang.tf("recent.humil_kill", &[&e.text]),
+        RecentKind::WarmupKill => lang.tf("recent.warmup_kill", &[&e.text]),
+        RecentKind::WarmupDeath => lang.tf("recent.warmup_death", &[&e.text]),
         RecentKind::HumiliationDeath => lang.tf("recent.humil_death", &[&e.text, &n]),
         RecentKind::ClassRecord => {
             let cname = crate::classes::from_id(&e.text).map(|c| lang.t(&format!("class.{}", crate::classes::IDS[c as usize])).to_string()).unwrap_or_default();
@@ -486,6 +488,9 @@ impl App {
         self.tracker.protect_humiliation_death = c.protect_humiliation_death;
         self.tracker.humiliation_secs = c.humiliation_seconds as f64;
         self.tracker.humiliation_min_crits = c.humiliation_crits.round() as u32;
+        self.tracker.ignore_warmup = c.ignore_warmup;
+        self.tracker.warmup_secs = c.warmup_seconds as f64;
+        self.tracker.setup_secs = c.setup_seconds as f64;
         self.tracker.set_building_words(&c.building_words);
     }
 

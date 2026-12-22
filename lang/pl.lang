@@ -428,3 +428,14 @@ recent.humiliation = Koniec rundy · nie liczy się: {0}
 recent.humil_kill = Nie liczy się (koniec rundy): {0}
 recent.humil_death = Zabity bez obrony przez {0} · seria zachowana ({1})
 recent.class_record = Nowy rekord: {0} · {1}
+
+# v3.2: calentamiento y preparación
+card.warmup = Początek meczu (rozgrzewka i przygotowanie)
+beh.warmup_ignore = Zabójstwa z rozgrzewki i przygotowania się nie liczą
+beh.warmup_ignore_hint = Podczas oczekiwania na graczy i w czasie przygotowania nie liczą się ani zabójstwa, ani śmierci. TF2 nie zapisuje tych faz w logu: są ustalane na podstawie zmiany mapy, liczby graczy przy dołączeniu i czasu. Gdy ktoś przejmie lub obroni punkt, liczenie wraca.
+beh.warmup_seconds = Długość rozgrzewki
+beh.warmup_seconds_hint = Liczona od wejścia do meczu, który dopiero się zaczyna.
+beh.setup_seconds = Długość przygotowania
+beh.setup_seconds_hint = Tylko na mapach z czasem przygotowania (ładunek i atak/obrona).
+recent.warmup_kill = Nie liczy się (rozgrzewka lub przygotowanie): {0}
+recent.warmup_death = Śmierć niepoliczona (rozgrzewka lub przygotowanie): {0}
