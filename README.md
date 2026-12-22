@@ -27,6 +27,7 @@ Rachas TF2 shows your **best** and **current** killstreak in the bottom-left cor
 - **Trembles** when you are about to beat your best streak, harder the closer you get.
 - **Sounds** for kills, new records, milestones, deaths and team changes. It uses the TF2 sounds straight from your game files, or any `.wav` / `.mp3`.
 - **Fair end of round**: when a round or match ends, the losing team is defenseless. Kills during that humiliation don't count, and dying defenseless doesn't break your streak. TF2 doesn't log round ends, so the app spots them in the kill feed (a burst of crit kills by one team). Backstabs and headshots never trigger it.
+- **Warm-up and setup don't count**: neither kills nor deaths count while waiting for players or during setup time. TF2 doesn't log these phases, so they are estimated from the map change, the players present when you join and the time; counting resumes as soon as someone captures or defends a point. Adjustable in Behavior.
 - **A record for every class**: the class is detected from the weapon you kill with. Each of the 9 classes keeps its own all-time record (with date and map) next to your global record, and the counter can show the one for the class you are playing.
 - **Animations**: rolling numbers (up, down or fade), pop, bounce or jump on each kill, sparks and a rainbow on record streaks, a pulsing glow and a shake when you die, with adjustable strength.
 - **Text and colors**: label size, italics, alignment, one color per line, a number that heats up as your streak grows, a permanent glow and a rounded background panel.
@@ -69,6 +70,7 @@ The exe ends up in `target/release/RachasTF2.exe`. The only crates are [tiny-ski
 - **ACTUAL** se reinicia al morir o al cambiar de equipo; **MÁXIMO** se mantiene hasta que acaba la partida.
 - **Tiembla** cuando estás a punto de superar tu mejor racha.
 - **Fin de ronda justo**: cuando acaba la ronda o la partida, el equipo que pierde está indefenso. Las kills de esa humillación no cuentan y morir indefenso no rompe tu racha. Se detecta solo en el registro de muertes (una ráfaga de kills con crítico de un equipo); las puñaladas y los headshots nunca la activan.
+- **El calentamiento y la preparación no cuentan**: ni kills ni muertes. TF2 no escribe estas fases en el log, así que se estiman con el cambio de mapa, los jugadores que hay al entrar y el tiempo; se vuelve a contar en cuanto alguien captura o defiende un punto. Se ajusta en Comportamiento.
 - **Un récord para cada clase**: la clase se detecta por el arma con la que matas. Cada una de las 9 clases guarda su récord de siempre (con fecha y mapa) además de tu récord global, y el contador puede mostrar el de la clase que llevas.
 - **Más estilo**: tamaño de las etiquetas, cursiva, alineación, un color por línea, un número que se calienta con la racha, brillo permanente, panel de fondo, chispas, arcoíris y animaciones de kill (pop, rebote o salto).
 - **Sonidos** al matar, batir el récord, llegar a un hito, morir o cambiar de equipo (los de TF2 o cualquier `.wav` / `.mp3`).
